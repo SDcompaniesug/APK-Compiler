@@ -11,8 +11,6 @@ const routes=new Map([
   ["/api/status","./api/status.js"],
   ["/api/download","./api/download.js"],
   ["/api/builds","./api/builds.js"],
-  ["/api/builds/local/authorize","./api/builds/local/authorize.js"],
-  ["/api/builds/local/report","./api/builds/local/report.js"],
   ["/api/icon","./api/icon.js"],
   ["/api/mcp","./api/mcp.js"],
   ["/api/auth/login","./api/auth/login.js"],
