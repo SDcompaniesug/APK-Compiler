@@ -1,4 +1,4 @@
-import { json, startBuild, startBuildFromBlob, getBuild } from "../lib/_shared.js";
+import { json, archiveAndStartBuild, startBuildFromBlob, getBuild } from "../lib/_shared.js";
 import { requireAuth } from "../lib/_auth.js";
 
 export const config = { api: { bodyParser: true } };
@@ -6,7 +6,7 @@ export const config = { api: { bodyParser: true } };
 const tools = [
   {
     name: "start_android_build",
-    description: "Start an isolated Android build from a base64 project ZIP or private Blob upload. Supports Java, Kotlin, Jetpack Compose and Flutter projects; debug APK, AAB or both. ZIP maximum 50 MB.",
+    description: "Start an isolated Android build from a base64 project ZIP or private Blob upload. Supports Java, Kotlin, Jetpack Compose, Flutter, React Native and Android WebView projects; debug APK, AAB or both. ZIP maximum 50 MB.",
     inputSchema: {
       type: "object",
       properties: {
@@ -77,8 +77,8 @@ export default async function handler(req, res) {
         return json(res, 200, result(id, {
           service: "APK Compiler",
           formats: ["debug APK", "debug AAB"],
-          languages: ["Java", "Kotlin", "Dart"],
-          frameworks: ["Android Gradle", "Jetpack Compose", "Flutter"],
+          languages: ["Java", "Kotlin", "Dart", "JavaScript"],
+          frameworks: ["Android Gradle", "Jetpack Compose", "Flutter", "React Native", "Android WebView"],
           maxZipMB: 50,
           maxExpandedMB: 500,
           signing: "debug only",
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
         const output = args.output || "apk";
         const job = args.project_blob_path
           ? await startBuildFromBlob(args.project_blob_path, output, user.id)
-          : await startBuild(Buffer.from(args.project_zip_base64 || "", "base64"), output, null, user.id);
+          : await archiveAndStartBuild(Buffer.from(args.project_zip_base64 || "", "base64"), args.filename || "project.zip", output, user.id);
         return json(res, 200, result(id, job));
       }
       if (name === "get_android_build_status") {

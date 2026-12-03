@@ -2,6 +2,12 @@
   "functions": {
     "api/**/*.js": {
       "maxDuration": 60
+    },
+    "api/download.js": {
+      "maxDuration": 300
+    },
+    "api/admin-source.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [
