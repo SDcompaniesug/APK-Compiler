@@ -19,7 +19,7 @@ export default async function handler(req,res) {
     if (!process.env.DATABASE_URL) throw new Error("Neon database is not configured.");
     const sql = neon(process.env.DATABASE_URL);
     const rows = await sql.query(
-      "SELECT id,state,output_kind,error,artifacts,created_at,updated_at FROM build_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50", [user.id]
+      "SELECT id,state,output_kind,error,artifacts,created_at,updated_at FROM build_jobs WHERE user_id=$1 AND user_hidden=false ORDER BY created_at DESC LIMIT 50", [user.id]
     );
     const builds = await Promise.all(rows.map(async row => {
       let current = row;
