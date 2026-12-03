@@ -45,10 +45,10 @@ The service detects Flutter and React Native automatically; ordinary Android Gra
 - `GET /api/builds` / `DELETE /api/builds?id=jobId` — user build history; deletion hides the row from the user but retains the admin archive.
 - `GET /api/download?id=jobId&file=apk|aab` — stream a temporary compiled artifact.
 - `POST /api/download-complete` — acknowledge a completed local download and delete the temporary compiled artifact.
-- `GET /api/admin-builds` — administrator-only list containing app name, icon URL, and source availability.
-- `GET /api/admin-source?id=jobId` — administrator-only source ZIP download.
-- `GET /api/admin-icon?id=jobId` — administrator-only icon stream.
-- `DELETE /api/admin-builds?id=jobId` — administrator-only permanent deletion of source ZIP, icon, record, and temporary output files.
+- `GET /api/admin/builds` — administrator-only list containing app name, icon URL, and source availability.
+- `GET /api/admin/source?id=jobId` — administrator-only source ZIP download.
+- `GET /api/admin/icon?id=jobId` — administrator-only icon stream.
+- `DELETE /api/admin/builds?id=jobId` — administrator-only permanent deletion of source ZIP, icon, record, and temporary output files.
 
 ## Required Vercel configuration
 
