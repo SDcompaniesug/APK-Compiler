@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     if (!process.env.DATABASE_URL) throw new Error("Neon database is not configured.");
     const sql = neon(process.env.DATABASE_URL);
     const rows = await sql.query(
-      "SELECT id,state,sandbox_name FROM build_jobs WHERE id=$1 AND user_id=$2 LIMIT 1",
+      "SELECT id,state FROM build_jobs WHERE id=$1 AND user_id=$2 LIMIT 1",
       [id, user.id]
     );
     if (!rows.length) return json(res, 404, { error: "Build not found." });
