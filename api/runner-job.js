@@ -22,7 +22,7 @@ export default async function handler(req,res){
   for(const kind of ["apk","aab"]){
    if(rows[0].output_kind!=="both" && rows[0].output_kind!=="release-both" && rows[0].output_kind!==kind && rows[0].output_kind!==("release-"+kind)) continue;
    const key="temporary/builds/"+id+"/"+kind+(kind==="apk"?".apk":".aab");
-   result.uploadUrls[kind]=await getSignedUrl(client,new PutObjectCommand({Bucket:bucket,Key:key,ContentType:kind==="apk"?"application/vnd.android.package-archive":"application/octet-stream"}),{expiresIn:3600});
+   result.uploadUrls[kind]=await getSignedUrl(client,new PutObjectCommand({Bucket:bucket,Key:key,ContentType:kind==="apk"?"application/vnd.android.package-archive":"application/octet-stream"}),{expiresIn:21600});
   }
   return json(res,200,result);
  }catch(e){return json(res,500,{error:e?.message||"Runner job lookup failed."});}
