@@ -1,5 +1,4 @@
 import { neon } from "@neondatabase/serverless";
-import { Sandbox } from "@vercel/sandbox";
 import { json } from "../lib/_shared.js";
 import { requireAuth } from "../lib/_auth.js";
 
@@ -21,14 +20,6 @@ export default async function handler(req, res) {
       return json(res, 409, { error: "This build has already finished.", state: job.state });
     }
     if (job.state === "cancelled") return json(res, 200, { success: true, state: "cancelled" });
-    if (job.sandbox_name) {
-      try {
-        const sandbox = await Sandbox.get({ name: job.sandbox_name, resume: true });
-        await sandbox.stop();
-      } catch (error) {
-        // The sandbox may already have stopped; still mark the owned job cancelled.
-      }
-    }
     const updated = await sql.query(
       "UPDATE build_jobs SET state='cancelled',error=NULL,updated_at=now() WHERE id=$1 AND user_id=$2 AND state IN ('queued','building') RETURNING id",
       [id, user.id]
