@@ -25,7 +25,7 @@ Keep the existing account/database/object-storage variables:
 
 Add:
 
-- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Actions: read/write** and **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
+- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
 - `GITHUB_ACTIONS_REPOSITORY` — `SDcompaniesug/APK-Compiler`.
 - `RUNNER_SHARED_SECRET` — long random secret used to authenticate workflow callbacks. Use the same value in the GitHub Actions repository secret.
 
