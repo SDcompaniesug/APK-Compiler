@@ -8,9 +8,13 @@
     }
   },
   "rewrites": [
-    {
-      "source": "/api/auth/:path*",
-      "destination": "/api/auth?route=:path*"
-    }
+    { "source": "/api/auth/:path*", "destination": "/api/auth?route=:path*" },
+    { "source": "/api/status", "destination": "/api/builds?single=1" },
+    { "source": "/api/cancel", "destination": "/api/builds?operation=cancel" },
+    { "source": "/api/download-complete", "destination": "/api/download?complete=1" },
+    { "source": "/api/runner-result", "destination": "/api/runner-job" },
+    { "source": "/api/admin-builds", "destination": "/api/admin/builds" },
+    { "source": "/api/admin-icon", "destination": "/api/admin/icon" },
+    { "source": "/api/admin-source", "destination": "/api/admin/source" }
   ]
 }
