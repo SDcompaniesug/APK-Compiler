@@ -37,7 +37,6 @@ jobs:
         run: |
           test -n "$JOB_ID"
           test -n "$API_BASE_URL"
-          test -n "$RUNNER_SHARED_SECRET"
       - name: Fetch private build job
         id: job
         env:
@@ -45,6 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$RUNNER_SHARED_SECRET"
           curl --fail --silent --show-error -H "Authorization: Bearer $RUNNER_SHARED_SECRET" "$API_BASE_URL/api/runner-job?id=$JOB_ID" -o job.json
           echo "output=$(jq -r .output job.json)" >> "$GITHUB_OUTPUT"
           echo "source_url=$(jq -r .sourceUrl job.json)" >> "$GITHUB_OUTPUT"
