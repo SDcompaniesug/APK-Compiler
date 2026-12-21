@@ -11,6 +11,8 @@ import ready from "./api/ready.js";
 import mcp from "./api/mcp.js";
 import auth from "./api/auth.js";
 import icon from "./api/icon.js";
+import runnerJob from "./api/runner-job.js";
+import runnerResult from "./api/runner-result.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(root, "public", "index.html"), "utf8");
@@ -35,6 +37,8 @@ export default async function handler(req, res) {
       return await auth(req, res);
     }
     if (url.pathname === "/api/icon") return await icon(req, res);
+    if (url.pathname === "/api/runner-job") return await runnerJob(req, res);
+    if (url.pathname === "/api/runner-result") { if (req.method === "POST") await parseJson(req); return await runnerResult(req, res); }
     if (url.pathname === "/api/build") { if ((req.headers["content-type"] || "").includes("application/json")) await parseJson(req); return await build(req, res); }
     if (url.pathname === "/api/upload-url") { await parseJson(req); return await uploadUrl(req, res); }
     if (url.pathname === "/api/status") return await status(req, res);
