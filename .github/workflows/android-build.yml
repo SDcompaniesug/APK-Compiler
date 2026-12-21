@@ -30,6 +30,8 @@ jobs:
       JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id }}
       API_BASE_URL: ${{ secrets.COMPILER_API_BASE_URL }}
     steps:
+      - name: Checkout compiler repository
+        uses: actions/checkout@v4
       - name: Validate runner configuration
         shell: bash
         run: |
