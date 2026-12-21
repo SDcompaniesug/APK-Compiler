@@ -23,10 +23,12 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      apk_size: ${{ steps.upload.outputs.apk_size }}
+      aab_size: ${{ steps.upload.outputs.aab_size }}
     env:
       JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id }}
       API_BASE_URL: ${{ secrets.COMPILER_API_BASE_URL }}
-      RUNNER_SHARED_SECRET: ${{ secrets.RUNNER_SHARED_SECRET }}
     steps:
       - name: Validate runner configuration
         shell: bash
@@ -36,6 +38,8 @@ jobs:
           test -n "$RUNNER_SHARED_SECRET"
       - name: Fetch private build job
         id: job
+        env:
+          RUNNER_SHARED_SECRET: ${{ secrets.RUNNER_SHARED_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
@@ -130,6 +134,7 @@ jobs:
             find . -path '*/build/outputs/bundle/*/*.aab' -type f -exec cp {} "$GITHUB_WORKSPACE/out/" \;
           fi
       - name: Upload compiled APK/AAB to private storage
+        id: upload
         shell: bash
         run: |
           set -euo pipefail
@@ -138,22 +143,31 @@ jobs:
           if [ -n "$APK" ]; then
             test -n "${{ steps.job.outputs.apk_url }}"
             curl --fail --silent --show-error --retry 3 -X PUT -H 'Content-Type: application/vnd.android.package-archive' --data-binary "@$APK" "${{ steps.job.outputs.apk_url }}"
-            echo "APK_SIZE=$(stat -c%s "$APK")" >> "$GITHUB_ENV"
+            echo "apk_size=$(stat -c%s "$APK")" >> "$GITHUB_OUTPUT"
           fi
           if [ -n "$AAB" ]; then
             test -n "${{ steps.job.outputs.aab_url }}"
             curl --fail --silent --show-error --retry 3 -X PUT -H 'Content-Type: application/octet-stream' --data-binary "@$AAB" "${{ steps.job.outputs.aab_url }}"
-            echo "AAB_SIZE=$(stat -c%s "$AAB")" >> "$GITHUB_ENV"
+            echo "aab_size=$(stat -c%s "$AAB")" >> "$GITHUB_OUTPUT"
           fi
           test -n "$APK" -o -n "$AAB"
+  report:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    env:
+      JOB_ID: ${{ github.event.client_payload.job_id || inputs.job_id }}
+      API_BASE_URL: ${{ secrets.COMPILER_API_BASE_URL }}
+      RUNNER_SHARED_SECRET: ${{ secrets.RUNNER_SHARED_SECRET }}
+    steps:
       - name: Notify backend of success
-        if: success()
+        if: needs.build.result == 'success'
         shell: bash
         run: |
-          BODY=$(jq -n --arg id "$JOB_ID" --argjson apk "${APK_SIZE:-0}" --argjson aab "${AAB_SIZE:-0}" '{jobId:$id,state:"complete",artifacts:(if $apk>0 then {apk:{size:$apk}} else {} end) + (if $aab>0 then {aab:{size:$aab}} else {} end)}')
+          BODY=$(jq -n --arg id "$JOB_ID" --argjson apk "${{ needs.build.outputs.apk_size || 0 }}" --argjson aab "${{ needs.build.outputs.aab_size || 0 }}" '{jobId:$id,state:"complete",artifacts:(if $apk>0 then {apk:{size:$apk}} else {} end) + (if $aab>0 then {aab:{size:$aab}} else {} end)}')
           curl --fail --silent --show-error -X POST -H "Authorization: Bearer $RUNNER_SHARED_SECRET" -H 'Content-Type: application/json' --data "$BODY" "$API_BASE_URL/api/runner-result"
       - name: Notify backend of failure
-        if: failure()
+        if: needs.build.result != 'success'
         shell: bash
         run: |
           jq -n --arg id "$JOB_ID" --arg error "GitHub Actions build failed. Open the workflow run logs for the exact Gradle error." '{jobId:$id,state:"failed",error:$error}' | curl --silent --show-error -X POST -H "Authorization: Bearer $RUNNER_SHARED_SECRET" -H 'Content-Type: application/json' --data-binary @- "$API_BASE_URL/api/runner-result"
