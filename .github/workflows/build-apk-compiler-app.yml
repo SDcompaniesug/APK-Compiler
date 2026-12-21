@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Minified Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -35,7 +35,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Verify Android project
+      - name: Verify Android project and R8 configuration
         working-directory: APKCompiler
         run: |
           test -f settings.gradle.kts
@@ -44,20 +44,32 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           test -s gradle/wrapper/gradle-wrapper.jar
           test -s gradle/wrapper/gradle-wrapper.properties
+          grep -q 'isMinifyEnabled = true' app/build.gradle.kts
+          grep -q 'isShrinkResources = true' app/build.gradle.kts
           chmod +x gradlew
           ./gradlew --version
 
-      - name: Build debug APK
+      - name: Build minified release APK only
         working-directory: APKCompiler
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
+        run: ./gradlew --no-daemon --stacktrace clean assembleRelease
 
-      - name: Verify APK output
-        run: test -s APKCompiler/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify and report release APK size
+        id: apk
+        shell: bash
+        run: |
+          APK="$(find APKCompiler/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -size +0c | head -n 1)"
+          test -n "$APK"
+          SIZE_BYTES="$(stat -c '%s' "$APK")"
+          SIZE_MB="$(awk "BEGIN { printf \"%.2f\", $SIZE_BYTES / 1048576 }")"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
+          echo "Release APK: $APK"
+          echo "Release APK size: $SIZE_MB MiB"
 
-      - name: Upload APK artifact
+      - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apk-compiler-android-debug-${{ github.run_number }}
-          path: APKCompiler/app/build/outputs/apk/debug/app-debug.apk
+          name: apk-compiler-android-release-${{ github.run_number }}
+          path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
