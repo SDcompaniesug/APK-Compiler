@@ -4,32 +4,24 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "APKCompiler.zip"
+      - "APKCompiler/**"
       - ".github/workflows/build-apk-compiler-app.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: apk-compiler-client-${{ github.ref }}
+  group: apk-compiler-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Verify source archive
-        run: |
-          test -s APKCompiler.zip
-          unzip -t APKCompiler.zip
-          mkdir -p source
-          unzip -q APKCompiler.zip -d source
-          test -f source/APKCompiler/gradlew
-          test -f source/APKCompiler/app/build.gradle.kts
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -37,23 +29,35 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Build debug APK
-        working-directory: source/APKCompiler
+      - name: Verify Android project
+        working-directory: APKCompiler
         run: |
+          test -f settings.gradle.kts
+          test -f build.gradle.kts
+          test -f app/build.gradle.kts
+          test -f app/src/main/AndroidManifest.xml
+          test -s gradle/wrapper/gradle-wrapper.jar
+          test -s gradle/wrapper/gradle-wrapper.properties
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --version
+
+      - name: Build debug APK
+        working-directory: APKCompiler
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: Verify APK output
-        run: |
-          test -s source/APKCompiler/app/build/outputs/apk/debug/app-debug.apk
+        run: test -s APKCompiler/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: apk-compiler-android-debug-${{ github.run_number }}
-          path: source/APKCompiler/app/build/outputs/apk/debug/app-debug.apk
+          path: APKCompiler/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
