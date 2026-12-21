@@ -57,4 +57,9 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Annotation APIs referenced by transitive Tink classes during R8 analysis.
+    // These are compile-time metadata; R8 removes unused annotation classes.
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+    implementation("com.google.errorprone:error_prone_annotations:2.36.0")
 }
