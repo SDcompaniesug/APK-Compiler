@@ -12,6 +12,8 @@ export default async function handler(req,res){
   const sql=neon(process.env.DATABASE_URL);
   const rows=await sql.query("SELECT id,state,output_kind,upload_key FROM build_jobs WHERE id=$1 LIMIT 1",[id]);
   if(!rows.length || !rows[0].upload_key) return json(res,404,{error:"Build job not found."});
+  if(!["queued","building"].includes(rows[0].state)) return json(res,409,{error:"Build is no longer active."});
+  await sql.query("UPDATE build_jobs SET state='building',updated_at=now() WHERE id=$1 AND state='queued'",[id]);
   if(!allowed.includes(rows[0].output_kind)) return json(res,400,{error:"Invalid output format."});
   const client=new S3Client({region:process.env.AWS_REGION,endpoint:process.env.AWS_ENDPOINT_URL_S3,forcePathStyle:true,credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY}});
   const bucket=process.env.AWS_BUCKET;
