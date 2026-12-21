@@ -133,7 +133,14 @@ jobs:
               release-both) TASKS="assembleRelease bundleRelease" ;;
               *) echo "Unsupported output"; exit 2 ;;
             esac
-            ./gradlew --no-daemon $TASKS
+            if [ -f ./gradlew ]; then
+              chmod +x ./gradlew
+              ./gradlew --no-daemon $TASKS
+            else
+              curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
+              unzip -q /tmp/gradle.zip -d /tmp
+              /tmp/gradle-8.9/bin/gradle --no-daemon $TASKS
+            fi
             mkdir -p "$GITHUB_WORKSPACE/out"
             find . -path '*/build/outputs/apk/*/*.apk' -type f -exec cp {} "$GITHUB_WORKSPACE/out/" \;
             find . -path '*/build/outputs/bundle/*/*.aab' -type f -exec cp {} "$GITHUB_WORKSPACE/out/" \;
