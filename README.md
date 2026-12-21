@@ -20,7 +20,7 @@ An Android build service with a Vercel API and GitHub Actions build workers. Use
 - `DATABASE_URL` — pooled Neon Postgres connection string for the `apk_compiler` database and `apk_compiler` role.
 - `AUTH_JWT_SECRET` — server-only HMAC key for account JWTs (at least 32 bytes).
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_BUCKET` — private Neon Object Storage credentials and bucket.
-- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Actions: read/write** and **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
+- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
 - `RUNNER_SHARED_SECRET` — long random secret used to authenticate workflow callbacks. Use the same value in the GitHub Actions repository secret.
 
 ### GitHub Actions repository secrets
