@@ -74,7 +74,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
       - name: Accept Android SDK licenses
         shell: bash
         run: yes | sdkmanager --licenses >/dev/null || true
