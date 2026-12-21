@@ -22,8 +22,9 @@ export default async function handler(req,res) {
     await s3.send(new PutBucketCorsCommand({
       Bucket:process.env.AWS_BUCKET,
       CORSConfiguration:{CORSRules:[{
-        AllowedOrigins:["https://apk-compiler-sdcompaniesugs-projects.vercel.app","https://apk-compiler-ten.vercel.app",
-          "https://apk-compiler-kappa.vercel.app","https://apk-compiler-j8dr9eirw-sdcompaniesugs-projects.vercel.app"],
+        AllowedOrigins:["https://apk-compiler-shakda256-8022.vercel.app",
+          "https://apk-compiler-git-main-shakda256-8022.vercel.app",
+          "https://apk-compiler-i4jtruw22-shakda256-8022.vercel.app"],
         AllowedMethods:["PUT","HEAD"],
         AllowedHeaders:["*"],
         ExposeHeaders:["ETag"],
