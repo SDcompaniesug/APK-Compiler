@@ -5,7 +5,7 @@ import { json } from "../lib/_shared.js";
 export default async function handler(req,res) {
   if (req.method !== "GET") return json(res,405,{error:"Use GET."});
   try {
-    const required = ["DATABASE_URL","AUTH_JWT_SECRET","AWS_ACCESS_KEY_ID","AWS_SECRET_ACCESS_KEY","AWS_ENDPOINT_URL_S3","AWS_REGION","AWS_BUCKET"];
+    const required = ["DATABASE_URL","AUTH_JWT_SECRET","RUNNER_SHARED_SECRET","GITHUB_ACTIONS_TOKEN","AWS_ACCESS_KEY_ID","AWS_SECRET_ACCESS_KEY","AWS_ENDPOINT_URL_S3","AWS_REGION","AWS_BUCKET"];
     for (const key of required) if (!process.env[key]) throw new Error("Missing server configuration: "+key);
     const sql = neon(process.env.DATABASE_URL);
     await sql`SELECT 1 AS ready`;
