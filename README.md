@@ -6,7 +6,7 @@ An Android build service with a Vercel API and GitHub Actions build workers. Use
 
 - Vercel Node.js API handles account authentication, upload signing, build authorization, status, and downloads.
 - Neon Postgres stores accounts, sessions, build metadata, source archive references, and administrator roles.
-- Private S3-compatible object storage retains original source ZIPs for the administrator archive and temporary APK/AAB outputs.
+- Private S3-compatible Neon Object Storage retains original source ZIPs for the administrator archive and temporary APK/AAB outputs.
 - **GitHub Actions performs all Android compilation** on an Ubuntu runner with Java 17 and Android SDK. Flutter and Node are provisioned when required.
 - The API dispatches a `repository_dispatch` event to this repository. The workflow retrieves short-lived, signed source/output URLs from authenticated runner endpoints; source URLs and storage credentials are never placed in the dispatch payload.
 - The workflow uploads finished artifacts directly to private object storage, then reports success/failure to the API through a shared-secret-protected callback.
@@ -17,24 +17,18 @@ An Android build service with a Vercel API and GitHub Actions build workers. Use
 
 ### Vercel environment variables
 
-Keep the existing account/database/object-storage variables:
-
-- `DATABASE_URL` — Neon Postgres connection.
+- `DATABASE_URL` — pooled Neon Postgres connection string for the `apk_compiler` database and `apk_compiler` role.
 - `AUTH_JWT_SECRET` — server-only HMAC key for account JWTs (at least 32 bytes).
-- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_BUCKET` — private S3-compatible object storage.
-
-Add:
-
-- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
-- `GITHUB_ACTIONS_REPOSITORY` — `SDcompaniesug/APK-Compiler`.
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_BUCKET` — private Neon Object Storage credentials and bucket.
+- `GITHUB_ACTIONS_TOKEN` — fine-grained GitHub token with **Actions: read/write** and **Contents: read/write** on this repository. It is used only by the backend to dispatch a workflow.
 - `RUNNER_SHARED_SECRET` — long random secret used to authenticate workflow callbacks. Use the same value in the GitHub Actions repository secret.
 
 ### GitHub Actions repository secrets
 
 Configure these in **Settings → Secrets and variables → Actions → New repository secret**:
 
-- `COMPILER_API_BASE_URL` — the deployed Vercel API origin, e.g. `https://apk-compiler-ten.vercel.app` (no trailing slash).
-- `RUNNER_SHARED_SECRET` — exactly the same random secret configured in Vercel.
+- `COMPILER_API_BASE_URL` — the deployed Vercel API origin (no trailing slash).
+- `RUNNER_SHARED_SECRET` — exactly the same value configured in Vercel.
 
 No AWS credentials or GitHub token are needed in the workflow. The backend returns short-lived, single-purpose signed URLs after authenticating the runner.
 
@@ -76,11 +70,14 @@ The service detects Flutter and React Native automatically; ordinary Android Gra
 - `POST /api/runner-result` — authenticated worker callback for build completion/failure.
 - `GET /api/admin/builds`, `GET /api/admin/source?id=jobId`, `GET /api/admin/icon?id=jobId`, `DELETE /api/admin/builds?id=jobId` — administrator archive operations.
 
-## Database migration
+## Database migrations and administrator setup
 
-Apply `database/migrations/2026-12-03-source-archive-admin.sql` before deploying the matching API version. It adds the admin role flag, source filename, and user-hidden build state.
+Apply the migrations in order:
 
-To enable the admin account, set `public.app_users.is_admin = true` for the intended administrator account. Admin endpoints require a valid account session and this database role.
+1. `database/migrations/2026-12-01-init.sql`
+2. `database/migrations/2026-12-03-source-archive-admin.sql`
+
+Both are safe to re-run. To enable the administrator account, set `public.app_users.is_admin = true` for the intended administrator account after registration. Admin endpoints require a valid account session and this database role.
 
 ## Security and limits
 
