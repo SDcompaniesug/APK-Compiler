@@ -1,0 +1,27 @@
+import { neon } from "@neondatabase/serverless";
+import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { json } from "../lib/_shared.js";
+const allowed=["apk","aab","both","release-apk","release-aab","release-both"];
+export default async function handler(req,res){
+ if(req.method!=="GET") return json(res,405,{error:"Use GET."});
+ if(!process.env.RUNNER_SHARED_SECRET || req.headers.authorization!=="Bearer "+process.env.RUNNER_SHARED_SECRET) return json(res,401,{error:"Unauthorized."});
+ try{
+  const id=String(req.query?.id||"");
+  if(!/^[a-f0-9]{32}$/.test(id)) return json(res,400,{error:"Invalid job ID."});
+  const sql=neon(process.env.DATABASE_URL);
+  const rows=await sql.query("SELECT id,state,output_kind,upload_key FROM build_jobs WHERE id=$1 LIMIT 1",[id]);
+  if(!rows.length || !rows[0].upload_key) return json(res,404,{error:"Build job not found."});
+  if(!allowed.includes(rows[0].output_kind)) return json(res,400,{error:"Invalid output format."});
+  const client=new S3Client({region:process.env.AWS_REGION,endpoint:process.env.AWS_ENDPOINT_URL_S3,forcePathStyle:true,credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY}});
+  const bucket=process.env.AWS_BUCKET;
+  const sourceUrl=await getSignedUrl(client,new GetObjectCommand({Bucket:bucket,Key:rows[0].upload_key}),{expiresIn:3600});
+  const result={jobId:id,output:rows[0].output_kind,sourceUrl,uploadUrls:{}};
+  for(const kind of ["apk","aab"]){
+   if(rows[0].output_kind!=="both" && rows[0].output_kind!=="release-both" && rows[0].output_kind!==kind && rows[0].output_kind!==("release-"+kind)) continue;
+   const key="temporary/builds/"+id+"/"+kind+(kind==="apk"?".apk":".aab");
+   result.uploadUrls[kind]=await getSignedUrl(client,new PutObjectCommand({Bucket:bucket,Key:key,ContentType:kind==="apk"?"application/vnd.android.package-archive":"application/octet-stream"}),{expiresIn:3600});
+  }
+  return json(res,200,result);
+ }catch(e){return json(res,500,{error:e?.message||"Runner job lookup failed."});}
+}
